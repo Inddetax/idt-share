@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IndDeTax - Share</title>
+<meta name="theme-color" content="#102b4e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{--navy:#102b4e;--teal:#16866d;--bg:#f3f6fb;--card:#fff;--text:#1b2a41;--muted:#5f6f86;--line:#dbe3ef;--err:#b42318;--errbg:#fef3f2;--okbg:#ecfdf3}
+  @media (prefers-color-scheme:dark){:root{--bg:#0d1b2e;--card:#152842;--text:#e8eef8;--muted:#9fb1cc;--line:#2a4163;--err:#ffb4ab;--errbg:#3a1d1d;--okbg:#12342a}}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
+  header img{width:34px;height:34px;border-radius:8px}
+  header .t{font-weight:700;font-size:17px;line-height:1.1}
+  header .s{font-size:12px;opacity:.8}
+  header .sp{flex:1}
+  #signout{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;display:none}
+  main{max-width:560px;margin:0 auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  h2{margin:0 0 6px;font-size:18px}
+  p{margin:6px 0}
+  .muted{color:var(--muted);font-size:14px}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+  input,textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+  input:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:0}
+  #pan{text-transform:uppercase;letter-spacing:1px}
+  #otp{letter-spacing:6px;font-size:22px;text-align:center}
+  button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:13px 16px;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;display:inline-block;text-align:center}
+  button.full,.btn.full{width:100%;margin-top:14px}
+  button.alt,.btn.alt{background:transparent;color:var(--navy);border:1px solid var(--line)}
+  @media (prefers-color-scheme:dark){button.alt,.btn.alt{color:var(--text)}}
+  button.go{background:var(--teal)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .msg{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px}
+  .msg.err{background:var(--errbg);color:var(--err)}
+  .msg.ok{background:var(--okbg);color:var(--teal)}
+  ul#list{list-style:none;margin:8px 0 0;padding:0}
+  ul#list li{position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 40px 10px 12px;margin-bottom:8px}
+  .fn{font-weight:600;word-break:break-all}
+  .fs{font-size:13px;color:var(--muted);margin-top:2px}
+  .fnote{font-size:13px;color:var(--err);margin-top:4px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px;margin-left:6px;background:var(--line);color:var(--muted)}
+  .tag.ok{background:var(--okbg);color:var(--teal)} .tag.bad{background:var(--errbg);color:var(--err)}
+  .x{position:absolute;right:6px;top:8px;background:transparent;color:var(--muted);padding:6px 10px}
+  .sum{font-size:14px;color:var(--muted);margin:10px 0 4px} .sum.warn{color:var(--err);font-weight:600}
+  .steps{margin:8px 0 0;padding-left:20px} .steps li{margin:6px 0}
+  .big{font-size:44px;line-height:1;margin-bottom:6px}
+  #setup{display:none;background:var(--errbg);color:var(--err);border-radius:10px;padding:12px;margin-bottom:14px;font-size:14px}
+  .row{display:flex;gap:10px} .row>*{flex:1}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/icon-192.png" alt="">
+  <div><div class="t">IndDeTax</div><div class="s">Share documents</div></div>
+  <div class="sp"></div>
+  <div class="s" id="who" style="text-align:right"></div>
+  <button id="signout" type="button">Sign out</button>
+</header>
+
+<main>
+  <div id="setup"><b>Setup needed:</b> open <code>config.js</code> and paste the Apps Script web app URL.</div>
+
+  <!-- sign in -->
+  <section id="view-login" style="display:none">
+    <div class="card">
+      <h2>Sign in to IndDeTax</h2>
+      <p class="muted" id="login-wait" style="display:none"></p>
+      <p class="muted">Enter your PAN. We send a 6-digit code to your registered email. You only do this once on this phone.</p>
+      <div id="step1">
+        <label for="pan">PAN</label>
+        <input id="pan" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="10" placeholder="ABCDE1234F">
+        <button id="getcode" class="full go" type="button">Send code</button>
+      </div>
+      <div id="step2" style="display:none">
+        <label for="otp">6-digit code</label>
+        <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------">
+        <button id="verify" class="full go" type="button">Verify and continue</button>
+        <div class="row" style="margin-top:10px">
+          <button id="resend" class="alt" type="button" disabled>Resend code</button>
+          <button id="back" class="alt" type="button">Change PAN</button>
+        </div>
+      </div>
+      <div id="login-msg" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- shared files -->
+  <section id="view-files" style="display:none">
+    <div class="card">
+      <h2>Send to IndDeTax</h2>
+      <p class="muted">These files will be added to your IndDeTax chat.</p>
+      <ul id="list"></ul>
+      <div id="sum" class="sum"></div>
+      <label for="note">Message (optional)</label>
+      <textarea id="note" rows="2" maxlength="3000" placeholder="e.g. Bank statement for December"></textarea>
+      <button id="send" class="full go" type="button" disabled>Send to IndDeTax</button>
+      <button id="discard" class="full alt" type="button">Cancel</button>
+      <div id="files-msg" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- sent -->
+  <section id="view-done" style="display:none">
+    <div class="card center">
+      <div class="big">&#9989;</div>
+      <h2>Sent</h2>
+      <p id="done-n" class="muted"></p>
+      <a id="open-portal2" class="btn full go" href="#" target="_blank" rel="noopener">Open IndDeTax portal</a>
+      <button id="again" class="full alt" type="button">Done</button>
+    </div>
+  </section>
+
+  <!-- nothing shared -->
+  <section id="view-empty" style="display:none">
+    <div class="card">
+      <h2>Share a document to IndDeTax</h2>
+      <ol class="steps">
+        <li>Open the document in <b>WhatsApp</b> (or any app).</li>
+        <li>Tap <b>Share</b> (or the &#8942; menu &rarr; Share).</li>
+        <li>Choose <b>IndDeTax</b> from the list.</li>
+        <li>Check the files and tap <b>Send to IndDeTax</b>.</li>
+      </ol>
+      <p class="muted">Accepted: PDF, Excel, CSV, TXT, ZIP and photos (photos are sent as PDF). Up to 30 files, 5 MB in total.</p>
+      <div id="empty-msg" class="msg"></div>
+      <a id="open-portal" class="btn full alt" href="#" target="_blank" rel="noopener">Open IndDeTax portal</a>
+      <button id="install" class="full go" type="button" style="display:none">Install this app</button>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
